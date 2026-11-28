@@ -257,7 +257,6 @@
     </section>
   </main>
 
-  <!-- 이수증 등록 모달 -->
   <dialog id="upload-dialog" aria-label="이수증 등록">
     <div class="dialog-head">
       <h2>이수증 등록</h2>
@@ -281,7 +280,6 @@
     </form>
   </dialog>
 
-  <!-- 교직원 명단 관리 모달 -->
   <dialog id="admin-dialog" aria-label="교직원 명단 관리">
     <div class="dialog-head">
       <h2>교직원 명단 관리</h2>
@@ -305,7 +303,27 @@
     </form>
   </dialog>
 
-  <!-- 삭제 확인 모달 -->
+  <dialog id="password-dialog" aria-label="관리자 비밀번호 확인">
+    <div class="dialog-head">
+      <h2>관리자 인증</h2>
+      <button type="button" class="icon-button dialog-close" aria-label="닫기">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="password-form">
+      <p>명단 및 파일 삭제 기능을 사용하려면 관리자 비밀번호를 입력하세요.</p>
+      <label class="field">
+        <span>관리자 비밀번호</span>
+        <input id="admin-password-input" type="password" autocomplete="current-password" required placeholder="비밀번호 입력">
+      </label>
+      <p id="password-error" class="dialog-error hidden" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button outline dialog-close" type="button">취소</button>
+        <button class="button primary" type="submit">확인</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="remove-dialog" aria-labelledby="removal-title">
     <div class="dialog-head">
       <h2 id="removal-title">삭제 확인</h2>
@@ -324,6 +342,7 @@
   <script>
     const SUPABASE_URL = 'https://nqnbeosgboldomzyobzt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_DZdyf8llULp2-aa170ZjRw_1egF2z6R';
+    const ADMIN_PASSWORD = 'qwerty12!!'; // 원하시는 관리자 비밀번호로 변경 가능
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const SLOTS = ['법정의무연수 1', '법정의무연수 2', '기타'];
@@ -672,7 +691,6 @@
       }
     }
 
-    // 이벤트 바인딩
     $('btn-open-admin').addEventListener('click', openAdminDialog);
     $('btn-refresh').addEventListener('click', loadData);
     $('btn-zip-download').addEventListener('click', downloadZipArchive);
@@ -699,13 +717,31 @@
     });
 
     $('btn-toggle-admin-mode').addEventListener('click', () => {
-      state.adminMode = !state.adminMode;
-      if (!state.adminMode) state.selectedIds.clear();
       $('admin-dialog').close();
-      setAnnouncement(state.adminMode
-        ? '관리자 모드가 열렸습니다. 이름 앞 체크박스로 여러 명을 선택할 수 있습니다.'
-        : '관리자 모드를 닫았습니다.');
-      render();
+      if (state.adminMode) {
+        state.adminMode = false;
+        state.selectedIds.clear();
+        setAnnouncement('관리자 모드를 닫았습니다.');
+        render();
+      } else {
+        $('admin-password-input').value = '';
+        $('password-error').classList.add('hidden');
+        $('password-dialog').showModal();
+      }
+    });
+
+    $('password-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const pw = $('admin-password-input').value;
+      if (pw === ADMIN_PASSWORD) {
+        state.adminMode = true;
+        $('password-dialog').close();
+        setAnnouncement('관리자 모드가 열렸습니다. 이름 앞 체크박스로 여러 명을 선택할 수 있습니다.');
+        render();
+      } else {
+        $('password-error').textContent = '비밀번호가 일치하지 않습니다.';
+        $('password-error').classList.remove('hidden');
+      }
     });
 
     $('btn-select-all').addEventListener('click', () => {
